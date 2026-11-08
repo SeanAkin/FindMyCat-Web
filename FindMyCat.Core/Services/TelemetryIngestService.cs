@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FindMyCat.Core.Entities;
 using FindMyCat.Core.Errors;
+using FindMyCat.Core.Models;
 using FindMyCat.Core.RepositoryContracts;
 using Microsoft.Extensions.Logging;
 
@@ -21,6 +23,7 @@ public sealed class TelemetryIngestService(IDeviceEventRepository deviceEventRep
     private const string LegacyNetworkCommand = "NET";
     private const string DeviceNetworkKind = "network";
     private const string DeviceCommandKind = "command";
+    private const string DeviceSettingsKind = "settings";
 
     public async Task RecordStatusAsync(string uniqueId, JsonElement payload, CancellationToken cancellationToken = default)
     {
@@ -73,7 +76,33 @@ public sealed class TelemetryIngestService(IDeviceEventRepository deviceEventRep
                 throw new TelemetryPayloadException($"payload must be a JSON object, was {body.ValueKind}");
             }
 
-            return new StatusReport(ResolveKind(body), body.GetRawText());
+            var kind = ResolveKind(body);
+            var json = kind == DeviceSettingsKind ? NameSettingValues(body) : body.GetRawText();
+            return new StatusReport(kind, json);
+        }
+
+        // The collar sends {"kind":"settings","values":[...]} in definition order to fit its
+        // payload; stored by name so /state reads like every other kind. Values past the known
+        // list come from newer firmware and are kept under their position.
+        private static string NameSettingValues(JsonElement body)
+        {
+            if (!body.TryGetProperty("values", out var values) || values.ValueKind != JsonValueKind.Array)
+            {
+                throw new TelemetryPayloadException("settings report had no 'values' array");
+            }
+
+            var named = new JsonObject { ["kind"] = DeviceSettingsKind };
+            var position = 0;
+            foreach (var value in values.EnumerateArray())
+            {
+                var key = position < DeviceSettingDefinitions.All.Count
+                    ? DeviceSettingDefinitions.All[position].Key
+                    : $"setting_{position}";
+                named[key] = JsonNode.Parse(value.GetRawText());
+                position++;
+            }
+
+            return named.ToJsonString();
         }
 
         private static JsonElement Reparse(string? json)

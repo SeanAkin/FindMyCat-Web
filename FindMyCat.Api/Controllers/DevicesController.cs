@@ -106,6 +106,16 @@ public class DevicesController(
     public async Task<ActionResult<HologramSimStatus>> GetSim(long deviceId, CancellationToken cancellationToken) =>
         Ok(await hologramService.GetSimStatusAsync(deviceId, cancellationToken));
 
+    // Body is {"gnss_accuracy": 1, ...}, only the settings to change. Accepted once Hologram
+    // takes it; the collar's answer arrives later as a "settings" report in /state.
+    [HttpPut("{deviceId:long}/settings")]
+    public async Task<IActionResult> SendSettings(
+        long deviceId, [FromBody] Dictionary<string, int> settings, CancellationToken cancellationToken)
+    {
+        await hologramService.SendSettingsAsync(deviceId, settings, cancellationToken);
+        return Accepted();
+    }
+
     [HttpPost("{deviceId:long}/command/{command}")]
     public async Task<IActionResult> SendCommand(long deviceId, string command, CancellationToken cancellationToken)
     {

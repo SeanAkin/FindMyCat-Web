@@ -1,6 +1,8 @@
+using FindMyCat.Core.Entities;
 using FindMyCat.Core.Errors;
 using FindMyCat.Core.Integrations.Hologram;
 using FindMyCat.Core.Integrations.Traccar;
+using FindMyCat.Core.RepositoryContracts;
 using FindMyCat.Core.Services;
 using Moq;
 
@@ -12,12 +14,20 @@ public class HologramServiceTests
     private readonly Mock<ITraccarService> _traccar = new();
     private readonly Mock<IHologramClient> _client = new();
     private readonly Mock<ITelemetryIngestService> _telemetry = new();
+    private readonly Mock<IDeviceEventRepository> _deviceEvents = new();
     private readonly HologramService _sut;
 
     public HologramServiceTests()
     {
-        _sut = new HologramService(_credentials.Object, _traccar.Object, _client.Object, _telemetry.Object);
+        _sut = new HologramService(_credentials.Object, _traccar.Object, _client.Object, _telemetry.Object,
+            _deviceEvents.Object);
+        _deviceEvents.Setup(r => r.GetLatestPerKindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
     }
+
+    private void HasReportedSettings(string uniqueId, string payload) =>
+        _deviceEvents.Setup(r => r.GetLatestPerKindAsync(uniqueId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new DeviceEvent { UniqueId = uniqueId, Kind = "settings", Payload = payload }]);
 
     private void HasApiKey(string? apiKey) =>
         _credentials.Setup(c => c.GetHologramKeyAsync(It.IsAny<CancellationToken>())).ReturnsAsync(apiKey);
@@ -79,5 +89,56 @@ public class HologramServiceTests
         await _sut.SendCommandAsync(1, command, TestContext.Current.CancellationToken);
 
         _client.Verify(c => c.SendMessageAsync("key", 42, wireValue, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SendSettings_sends_pairs_in_definition_order()
+    {
+        HasApiKey("key");
+        HasTraccarDevices(new TraccarDevice(1, "Nova", "unique-1", "online", null, false, null));
+        _client.Setup(c => c.FindDeviceIdByImeiAsync("key", "unique-1", It.IsAny<CancellationToken>())).ReturnsAsync(42);
+
+        await _sut.SendSettingsAsync(1,
+            new Dictionary<string, int> { ["gnss_accuracy"] = 1, ["lost_interval_s"] = 60 },
+            TestContext.Current.CancellationToken);
+
+        _client.Verify(c => c.SendMessageAsync("key", 42, "update-settings lost_interval_s=60,gnss_accuracy=1",
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("no_such_setting", 1)]
+    [InlineData("gnss_accuracy", 3)]
+    [InlineData("lost_interval_s", 5)]
+    public async Task SendSettings_rejects_unknown_or_out_of_range_before_sending(string key, int value)
+    {
+        HasApiKey("key");
+
+        await Should.ThrowAsync<InvalidDeviceSettingsException>(
+            () => _sut.SendSettingsAsync(1, new Dictionary<string, int> { [key] = value }));
+
+        _client.Verify(c => c.SendMessageAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SendSettings_checks_rules_against_what_the_collar_reported()
+    {
+        HasApiKey("key");
+        HasTraccarDevices(new TraccarDevice(1, "Nova", "unique-1", "online", null, false, null));
+        HasReportedSettings("unique-1", """{"lora_absence_timeout_s":60,"lora_burst_period_s":10}""");
+
+        // 30 s bursts with the reported 60 s absence: one missed burst would start LTE.
+        var error = await Should.ThrowAsync<InvalidDeviceSettingsException>(
+            () => _sut.SendSettingsAsync(1, new Dictionary<string, int> { ["lora_burst_period_s"] = 30 }));
+
+        error.Message.ShouldContain("lora_absence_timeout_s");
+        _client.Verify(c => c.SendMessageAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SendSettings_rejects_empty()
+    {
+        await Should.ThrowAsync<InvalidDeviceSettingsException>(
+            () => _sut.SendSettingsAsync(1, new Dictionary<string, int>()));
     }
 }

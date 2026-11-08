@@ -33,6 +33,8 @@ public static class ErrorCodes
     public const string HologramCredentialRejected = "hologram_credential_rejected";
     public const string HologramUnavailable = "hologram_unavailable";
 
+    public const string InvalidDeviceSettings = "invalid_device_settings";
+
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(field => field is { IsLiteral: true, IsInitOnly: false } && field.FieldType == typeof(string))

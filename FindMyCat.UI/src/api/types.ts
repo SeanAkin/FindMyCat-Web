@@ -131,3 +131,4 @@ export type ApiErrorCode =
   | 'hologram_device_not_found'
   | 'hologram_credential_rejected'
   | 'hologram_unavailable'
+  | 'invalid_device_settings'
