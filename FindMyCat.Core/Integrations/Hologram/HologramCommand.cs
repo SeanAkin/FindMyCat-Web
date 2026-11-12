@@ -10,7 +10,8 @@ public enum HologramCommand
     Lost,
     Active,
     Idle,
-    Update
+    Update,
+    Reboot
 }
 
 public static class HologramCommandExtensions
@@ -26,6 +27,7 @@ public static class HologramCommandExtensions
         HologramCommand.Active => "active",
         HologramCommand.Idle => "idle",
         HologramCommand.Update => "update",
+        HologramCommand.Reboot => "reboot",
         _ => throw new ArgumentOutOfRangeException(nameof(command), command, null)
     };
 

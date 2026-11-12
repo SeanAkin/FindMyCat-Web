@@ -35,6 +35,8 @@ public static class ErrorCodes
 
     public const string InvalidDeviceSettings = "invalid_device_settings";
 
+    public const string ProvisioningNotConfigured = "provisioning_not_configured";
+
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(field => field is { IsLiteral: true, IsInitOnly: false } && field.FieldType == typeof(string))

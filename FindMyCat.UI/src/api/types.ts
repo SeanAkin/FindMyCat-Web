@@ -132,3 +132,4 @@ export type ApiErrorCode =
   | 'hologram_credential_rejected'
   | 'hologram_unavailable'
   | 'invalid_device_settings'
+  | 'provisioning_not_configured'

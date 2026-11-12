@@ -23,6 +23,12 @@ public static class CoreServiceCollectionExtensions
         services.AddIntegrationClients(configuration);
         services.AddLiveUpdates(configuration);
         services.AddSingleton(new FirmwareSettings(configuration["Firmware:Directory"] ?? "/firmware"));
+        services.AddSingleton(new HomeStationProvisioningSettings(
+            configuration["Provisioning:BrokerHost"],
+            configuration.GetValue("Provisioning:BrokerPort", 8883),
+            configuration["Provisioning:HomeStationTopic"],
+            configuration["Provisioning:WifiScanTopic"],
+            configuration["Provisioning:BrokerCaCertificateFile"] ?? "/broker-ca/broker-cert.pem"));
 
         return services;
     }

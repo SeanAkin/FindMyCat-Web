@@ -42,6 +42,7 @@ public sealed class ErrorCodeValueTests
         nameof(ErrorCodes.HologramCredentialRejected) => "hologram_credential_rejected",
         nameof(ErrorCodes.HologramUnavailable) => "hologram_unavailable",
         nameof(ErrorCodes.InvalidDeviceSettings) => "invalid_device_settings",
+        nameof(ErrorCodes.ProvisioningNotConfigured) => "provisioning_not_configured",
         _ => throw new ArgumentOutOfRangeException(
             nameof(constantName), constantName,
             "New error code: add the value it sends here, and to the ApiErrorCode union in FindMyCat.UI/src/api/types.ts.")

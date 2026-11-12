@@ -27,6 +27,8 @@ public sealed class FindMyCatApiFactory : WebApplicationFactory<Program>, IAsync
     public string FirmwareDirectory { get; } =
         Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"findmycat-firmware-{Guid.NewGuid():N}")).FullName;
 
+    public string BrokerCaCertificateFile { get; } = Path.Combine(Path.GetTempPath(), $"findmycat-broker-ca-{Guid.NewGuid():N}.pem");
+
     public StubTraccarClient TraccarClient { get; } = new();
     public StubHologramClient HologramClient { get; } = new();
     public StubTraccarSocketClient TraccarSocketClient { get; } = new();
@@ -113,6 +115,10 @@ public sealed class FindMyCatApiFactory : WebApplicationFactory<Program>, IAsync
             ["Authentication:Google:ClientId"] = "test-client-id",
             ["Authentication:Google:ClientSecret"] = "test-client-secret",
             ["Traccar:BaseUrl"] = "https://traccar.invalid/",
-            ["Firmware:Directory"] = FirmwareDirectory
+            ["Firmware:Directory"] = FirmwareDirectory,
+            ["Provisioning:BrokerHost"] = "api.example.com",
+            ["Provisioning:HomeStationTopic"] = "/homestation-location",
+            ["Provisioning:WifiScanTopic"] = "/wifi-scan",
+            ["Provisioning:BrokerCaCertificateFile"] = BrokerCaCertificateFile
         };
 }
