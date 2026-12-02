@@ -208,12 +208,11 @@ function fakePosition(deviceId: number, latitude: number): PositionResponse {
     latitude,
     longitude: 2,
     altitude: 0,
-    speedKnots: 0,
+    speed: 0,
     course: 0,
     accuracy: 5,
     valid: true,
-    batteryLevel: 80,
-    satellites: 8,
+    attributes: { batteryLevel: 80, sat: 8 },
   }
 }
 

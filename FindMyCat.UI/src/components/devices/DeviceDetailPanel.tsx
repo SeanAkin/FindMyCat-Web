@@ -58,21 +58,29 @@ export function DeviceDetailPanel() {
               <Stat
                 icon={<Gauge className="size-3.5" />}
                 label="Speed"
-                value={`${position.speedKnots.toFixed(1)} kn`}
+                value={
+                  Number.isFinite(position.speed)
+                    ? `${position.speed.toFixed(1)} kn`
+                    : '—'
+                }
               />
               <Stat
                 icon={<Satellite className="size-3.5" />}
                 label="Satellites"
                 value={
-                  position.satellites !== null
-                    ? String(position.satellites)
+                  position.attributes?.sat != null
+                    ? String(position.attributes.sat)
                     : 'Unknown'
                 }
               />
               <Stat
                 icon={<MapPin className="size-3.5" />}
                 label="Accuracy"
-                value={`${position.accuracy.toFixed(0)} m`}
+                value={
+                  Number.isFinite(position.accuracy)
+                    ? `${position.accuracy.toFixed(0)} m`
+                    : '—'
+                }
               />
               <Stat
                 icon={<CalendarClock className="size-3.5" />}
@@ -82,14 +90,19 @@ export function DeviceDetailPanel() {
               <Stat
                 label="Battery"
                 value={
-                  position.batteryLevel !== null
-                    ? `${position.batteryLevel}%`
+                  position.attributes?.batteryLevel != null
+                    ? `${position.attributes.batteryLevel}%`
                     : 'Unknown'
                 }
               />
               <Stat
                 label="Coordinates"
-                value={`${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`}
+                value={
+                  Number.isFinite(position.latitude) &&
+                  Number.isFinite(position.longitude)
+                    ? `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`
+                    : '—'
+                }
               />
             </dl>
           ) : (

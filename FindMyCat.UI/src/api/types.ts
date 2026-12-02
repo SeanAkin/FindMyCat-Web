@@ -11,6 +11,11 @@ export interface AuthProvidersResponse {
   providers: AuthProviderName[]
 }
 
+export interface PositionAttributes {
+  batteryLevel: number | null
+  sat: number | null
+}
+
 export interface PositionResponse {
   deviceId: number
   fixTime: string
@@ -19,12 +24,11 @@ export interface PositionResponse {
   latitude: number
   longitude: number
   altitude: number
-  speedKnots: number
+  speed: number
   course: number
   accuracy: number
   valid: boolean
-  batteryLevel: number | null
-  satellites: number | null
+  attributes: PositionAttributes
 }
 
 export interface NetworkTelemetry {

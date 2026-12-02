@@ -52,8 +52,8 @@ function createDeviceIcon(online: boolean, selected: boolean): L.DivIcon {
 
 function popupHtml(device: DeviceWithPosition): string {
   const battery =
-    device.position.batteryLevel !== null
-      ? `${device.position.batteryLevel}%`
+    device.position.attributes?.batteryLevel != null
+      ? `${device.position.attributes.batteryLevel}%`
       : 'Unknown'
   const lastUpdate = device.lastUpdate
     ? `<dd data-time-ago="${escapeHtml(device.lastUpdate)}">${escapeHtml(formatTimeAgo(new Date(device.lastUpdate)))}</dd>`
