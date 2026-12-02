@@ -83,6 +83,8 @@ export interface TraccarConnectionStatusResponse {
 export interface CredentialStatusResponse {
   traccarConfigured: boolean
   hologramConfigured: boolean
+  hologramOrgIdConfigured: boolean
+  geolocationConfigured: boolean
   ingestConfigured: boolean
 }
 

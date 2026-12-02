@@ -3,10 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FindMyCat.Core.Integrations.CellLocation;
 using FindMyCat.Core.Integrations.WifiLocation;
+using FindMyCat.Core.Services;
 
 namespace FindMyCat.Core.Integrations.Geolocation;
-
-public sealed record GeolocationSettings(string? ApiKey);
 
 public sealed record GeoFix(double Latitude, double Longitude, double AccuracyMeters);
 
@@ -17,7 +16,7 @@ public interface IGoogleGeolocationClient
     Task<GeoFix> LocateAsync(IReadOnlyList<CellTower> cellTowers, CancellationToken cancellationToken = default);
 }
 
-public sealed class GoogleGeolocationClient(HttpClient httpClient, GeolocationSettings settings) : IGoogleGeolocationClient
+public sealed class GoogleGeolocationClient(HttpClient httpClient, ICredentialService credentialService) : IGoogleGeolocationClient
 {
     public Task<GeoFix> LocateAsync(IReadOnlyList<WifiAccessPoint> accessPoints, CancellationToken cancellationToken = default) =>
         GeolocateAsync(new { considerIp = false, wifiAccessPoints = accessPoints }, "wifi not known to google", cancellationToken);
@@ -28,7 +27,8 @@ public sealed class GoogleGeolocationClient(HttpClient httpClient, GeolocationSe
 
     private async Task<GeoFix> GeolocateAsync(object request, string notFoundReason, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(settings.ApiKey))
+        var apiKey = await credentialService.GetGeolocationKeyAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(apiKey))
         {
             throw new GeolocationException("no google geolocation key");
         }
@@ -36,7 +36,7 @@ public sealed class GoogleGeolocationClient(HttpClient httpClient, GeolocationSe
         try
         {
             using var response = await httpClient.PostAsJsonAsync(
-                $"geolocation/v1/geolocate?key={Uri.EscapeDataString(settings.ApiKey)}", request, cancellationToken);
+                $"geolocation/v1/geolocate?key={Uri.EscapeDataString(apiKey)}", request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 throw new GeolocationException(notFoundReason);

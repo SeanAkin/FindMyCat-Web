@@ -2,17 +2,21 @@ using System.Net;
 using System.Text;
 using FindMyCat.Core.Errors;
 using FindMyCat.Core.Integrations.Hologram;
+using FindMyCat.Core.Services;
 using FindMyCat.UnitTests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace FindMyCat.UnitTests.Services.Hologram;
 
 public class HologramClientTests
 {
-    private static HologramClient CreateClient(StubHttpMessageHandler handler)
+    private static HologramClient CreateClient(StubHttpMessageHandler handler, string? orgId = null)
     {
+        var credentials = new Mock<ICredentialService>();
+        credentials.Setup(c => c.GetHologramOrgIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(orgId);
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://hologram.test/") };
-        return new HologramClient(httpClient, new HologramSettings(null), NullLogger<HologramClient>.Instance);
+        return new HologramClient(httpClient, credentials.Object, NullLogger<HologramClient>.Instance);
     }
 
     [Fact]
@@ -43,8 +47,7 @@ public class HologramClientTests
     {
         var handler = StubHttpMessageHandler.ReturningJson(_ =>
             (HttpStatusCode.OK, """{"success":true,"data":[{"id":555,"name":"unique-1"}]}"""));
-        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://hologram.test/") };
-        var client = new HologramClient(httpClient, new HologramSettings("57606"), NullLogger<HologramClient>.Instance);
+        var client = CreateClient(handler, orgId: "57606");
 
         await client.FindDeviceIdByImeiAsync("key", "unique-1", TestContext.Current.CancellationToken);
 

@@ -12,11 +12,14 @@ public sealed class FirmwareTests : IntegrationTestBase
         : base(factory, output)
     {
         File.WriteAllBytes(Path.Combine(Factory.FirmwareDirectory, "app_update.bin"), Image);
+        File.WriteAllBytes(Path.Combine(Factory.FirmwareDirectory, "app_update.zip"), Image);
+        File.WriteAllBytes(Path.Combine(Factory.FirmwareDirectory, "secrets.env"), Image);
     }
 
     [Theory]
     [InlineData("/api/firmware/app_update.bin")]
     [InlineData("/api/device-commands/firmware/app_update.bin")]
+    [InlineData("/api/firmware/app_update.zip")]
     public async Task Anyone_can_download_an_image(string path)
     {
         using var client = CreateClient();
@@ -54,6 +57,7 @@ public sealed class FirmwareTests : IntegrationTestBase
     [InlineData("/api/firmware/missing.bin")]
     [InlineData("/api/firmware/..%2Fsecret")]
     [InlineData("/api/firmware/.hidden")]
+    [InlineData("/api/firmware/secrets.env")]
     public async Task Unknown_or_unsafe_names_are_not_found(string path)
     {
         using var client = CreateClient();

@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 
 using FindMyCat.Core.Errors;
+using FindMyCat.Core.Services;
 
 namespace FindMyCat.Core.Integrations.Hologram;
 
@@ -24,7 +25,7 @@ public sealed record HologramSimStatus(string? State, string? LastConnectTime, H
 
 public sealed record HologramSession(bool Active);
 
-public sealed class HologramClient(HttpClient httpClient, HologramSettings settings, ILogger<HologramClient> logger) : IHologramClient
+public sealed class HologramClient(HttpClient httpClient, ICredentialService credentialService, ILogger<HologramClient> logger) : IHologramClient
 {
     // Outdoor location engine (NewUdpListener.c) binds this port and expects "UDP" delivery
     private const int CollarUdpPort = 12345;
@@ -37,9 +38,10 @@ public sealed class HologramClient(HttpClient httpClient, HologramSettings setti
         httpClient.DefaultRequestHeaders.Authorization = BasicAuth(apiKey);
 
         var query = $"api/1/devices/?name={Uri.EscapeDataString(imei)}";
-        if (!string.IsNullOrWhiteSpace(settings.OrgId))
+        var orgId = await credentialService.GetHologramOrgIdAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(orgId))
         {
-            query += $"&orgid={Uri.EscapeDataString(settings.OrgId)}";
+            query += $"&orgid={Uri.EscapeDataString(orgId)}";
         }
 
         using var response = await httpClient.GetAsync(query, cancellationToken);

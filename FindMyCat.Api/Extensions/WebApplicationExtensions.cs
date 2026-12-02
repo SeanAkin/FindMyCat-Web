@@ -73,24 +73,34 @@ public static class WebApplicationExtensions
     {
         using var scope = app.Services.CreateScope();
         var credentialService = scope.ServiceProvider.GetRequiredService<ICredentialService>();
+        var status = await credentialService.GetStatusAsync();
 
         var traccarToken = app.Configuration["Traccar:ApiToken"];
-        if (!string.IsNullOrWhiteSpace(traccarToken)
-            && traccarToken != await credentialService.GetTraccarTokenAsync())
+        if (!string.IsNullOrWhiteSpace(traccarToken) && !status.TraccarConfigured)
         {
             await credentialService.SetTraccarTokenAsync(traccarToken);
         }
 
         var hologramKey = app.Configuration["Hologram:ApiKey"];
-        if (!string.IsNullOrWhiteSpace(hologramKey)
-            && hologramKey != await credentialService.GetHologramKeyAsync())
+        if (!string.IsNullOrWhiteSpace(hologramKey) && !status.HologramConfigured)
         {
             await credentialService.SetHologramKeyAsync(hologramKey);
         }
 
+        var hologramOrgId = app.Configuration["Hologram:OrgId"];
+        if (!string.IsNullOrWhiteSpace(hologramOrgId) && !status.HologramOrgIdConfigured)
+        {
+            await credentialService.SetHologramOrgIdAsync(hologramOrgId);
+        }
+
+        var geolocationKey = app.Configuration["Google:GeolocationApiKey"];
+        if (!string.IsNullOrWhiteSpace(geolocationKey) && !status.GeolocationConfigured)
+        {
+            await credentialService.SetGeolocationKeyAsync(geolocationKey);
+        }
+
         var ingestKey = app.Configuration["Ingest:ApiKey"];
-        if (!string.IsNullOrWhiteSpace(ingestKey)
-            && !(await credentialService.GetStatusAsync()).IngestConfigured)
+        if (!string.IsNullOrWhiteSpace(ingestKey) && !status.IngestConfigured)
         {
             await credentialService.SetIngestKeyAsync(ingestKey);
         }

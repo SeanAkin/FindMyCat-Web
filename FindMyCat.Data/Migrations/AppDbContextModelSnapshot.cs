@@ -81,7 +81,13 @@ namespace FindMyCat.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GeolocationApiKeyProtected")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("HologramApiKeyProtected")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HologramOrgId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("IngestApiKeyHash")

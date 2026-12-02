@@ -148,11 +148,20 @@ Using a platform that manages volumes for you, like Dokploy, Coolify, or a Kuber
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `FINDMYCAT_ENCRYPTION_KEY` | Yes | None | Base64-encoded 32-byte key used to encrypt stored Traccar/Hologram credentials. Generate one with `openssl rand -base64 32`. |
+| `FINDMYCAT_ENCRYPTION_KEY` | Yes | None | Base64-encoded 32-byte key used to encrypt stored Traccar, Hologram, and Google geolocation credentials. Generate one with `openssl rand -base64 32`. |
 | `Traccar__BaseUrl` | Yes | None | Base URL of your Traccar server, e.g. `https://traccar.example.com`. |
 | `Traccar__ApiToken` | No | None | Traccar API token to store on startup when none is saved yet. A token set later on the admin page takes precedence and is never overwritten. |
+| `Traccar__OsmAndUrl` | No | `Traccar__BaseUrl` host on port 5055 | OsmAnd endpoint Traccar listens on for position reports, used when resolving collar scans to positions. |
 | `Hologram__ApiKey` | No | None | Hologram API key to store on startup when none is saved yet, for sending commands to collars. Same precedence as `Traccar__ApiToken`. |
+| `Hologram__OrgId` | No | None | Hologram organisation ID that scopes device lookups, stored on startup when none is saved yet. Same precedence as `Traccar__ApiToken`. |
+| `Google__GeolocationApiKey` | No | None | Google Geolocation API key for placing Wi-Fi and cell scans, stored on startup when none is saved yet. Same precedence as `Traccar__ApiToken`. |
 | `Ingest__ApiKey` | No | None | Key EMQX sends as `x-api-key` when posting collar status to `/api/ingest/status`, stored on startup when none is saved yet. Same precedence as `Traccar__ApiToken`. |
+| `Firmware__Directory` | No | `/firmware` | Directory the firmware download endpoint serves `.bin` and `.zip` files from. |
+| `Provisioning__BrokerHost` | No | None | MQTT broker host home stations connect to during provisioning. |
+| `Provisioning__BrokerPort` | No | `8883` | MQTT broker port for provisioning. |
+| `Provisioning__HomeStationTopic` | No | None | MQTT topic home stations publish to during provisioning. |
+| `Provisioning__WifiScanTopic` | No | None | MQTT topic Wi-Fi scans are published to during provisioning. |
+| `Provisioning__BrokerCaCertificateFile` | No | `/broker-ca/broker-cert.pem` | Path to the broker's CA certificate used to verify the provisioning connection. |
 | `Traccar__LiveUpdates__Enabled` | No | `true` | Set to `false` to turn off live updates from Traccar. The app keeps working by polling. |
 | `ConnectionStrings__Default` | No | `Data Source=findmycat.db` | SQLite connection string. Point this at a mounted volume in production. |
 | `Authentication__Google__Enabled` | No | `true` | Set to `false` to disable Google sign-in entirely. This removes the button on the frontend and the provider on the backend. |

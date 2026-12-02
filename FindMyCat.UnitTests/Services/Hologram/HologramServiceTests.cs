@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FindMyCat.Core.Entities;
 using FindMyCat.Core.Errors;
 using FindMyCat.Core.Integrations.Hologram;
@@ -34,6 +35,15 @@ public class HologramServiceTests
 
     private void HasTraccarDevices(params TraccarDevice[] devices) =>
         _traccar.Setup(t => t.GetDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(devices);
+
+    private List<JsonElement> CaptureRecordedStatuses()
+    {
+        var recorded = new List<JsonElement>();
+        _telemetry.Setup(t => t.RecordStatusAsync(It.IsAny<string>(), It.IsAny<JsonElement>(), It.IsAny<CancellationToken>()))
+            .Callback<string, JsonElement, CancellationToken>((_, payload, _) => recorded.Add(payload))
+            .Returns(Task.CompletedTask);
+        return recorded;
+    }
 
     [Fact]
     public async Task SendCommand_throws_not_configured_when_no_api_key()
@@ -140,5 +150,32 @@ public class HologramServiceTests
     {
         await Should.ThrowAsync<InvalidDeviceSettingsException>(
             () => _sut.SendSettingsAsync(1, new Dictionary<string, int>()));
+    }
+
+    [Fact]
+    public async Task SendCommand_records_not_registered_when_hologram_has_no_matching_device()
+    {
+        HasApiKey("key");
+        HasTraccarDevices(new TraccarDevice(1, "Nova", "unique-1", "online", null, false, null));
+        _client.Setup(c => c.FindDeviceIdByImeiAsync("key", "unique-1", It.IsAny<CancellationToken>())).ReturnsAsync((int?)null);
+        var recorded = CaptureRecordedStatuses();
+
+        await Should.ThrowAsync<HologramDeviceNotFoundException>(() => _sut.SendCommandAsync(1, HologramCommand.Ping));
+
+        recorded.ShouldHaveSingleItem().GetProperty("reason").GetString().ShouldBe("device not registered in hologram");
+    }
+
+    [Fact]
+    public async Task SendCommand_records_unreachable_when_hologram_call_fails()
+    {
+        HasApiKey("key");
+        HasTraccarDevices(new TraccarDevice(1, "Nova", "unique-1", "online", null, false, null));
+        _client.Setup(c => c.FindDeviceIdByImeiAsync("key", "unique-1", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HologramUnavailableException());
+        var recorded = CaptureRecordedStatuses();
+
+        await Should.ThrowAsync<HologramUnavailableException>(() => _sut.SendCommandAsync(1, HologramCommand.Ping));
+
+        recorded.ShouldHaveSingleItem().GetProperty("reason").GetString().ShouldBe("could not reach hologram");
     }
 }

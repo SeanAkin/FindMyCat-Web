@@ -255,4 +255,99 @@ public class CredentialServiceTests
         status.IngestConfigured.ShouldBeTrue();
         status.TraccarConfigured.ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task GetStatusAsync_ReflectsHologramOrgAndGeolocationPresence()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SharedCredential
+            {
+                HologramOrgId = "57606",
+                GeolocationApiKeyProtected = _protector.Encrypt("geo-key")
+            });
+
+        var status = await _sut.GetStatusAsync(TestContext.Current.CancellationToken);
+
+        status.HologramOrgIdConfigured.ShouldBeTrue();
+        status.GeolocationConfigured.ShouldBeTrue();
+        status.HologramConfigured.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SetGeolocationKeyAsync_EncryptsBeforeStoring()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SharedCredential?)null);
+
+        SharedCredential? saved = null;
+        _repository.Setup(r => r.UpsertAsync(It.IsAny<SharedCredential>(), It.IsAny<CancellationToken>()))
+            .Callback<SharedCredential, CancellationToken>((c, _) => saved = c)
+            .Returns(Task.CompletedTask);
+
+        await _sut.SetGeolocationKeyAsync("geo-secret", TestContext.Current.CancellationToken);
+
+        saved.ShouldNotBeNull();
+        saved.GeolocationApiKeyProtected.ShouldNotBeNull();
+        saved.GeolocationApiKeyProtected.ShouldNotBe("geo-secret");
+        _protector.Decrypt(saved.GeolocationApiKeyProtected).ShouldBe("geo-secret");
+    }
+
+    [Fact]
+    public async Task GetGeolocationKeyAsync_DecryptsStoredCiphertext()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SharedCredential { GeolocationApiKeyProtected = _protector.Encrypt("geo-plain") });
+
+        var key = await _sut.GetGeolocationKeyAsync(TestContext.Current.CancellationToken);
+
+        key.ShouldBe("geo-plain");
+    }
+
+    [Fact]
+    public async Task SetHologramOrgIdAsync_StoresAsPlainText()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SharedCredential?)null);
+
+        SharedCredential? saved = null;
+        _repository.Setup(r => r.UpsertAsync(It.IsAny<SharedCredential>(), It.IsAny<CancellationToken>()))
+            .Callback<SharedCredential, CancellationToken>((c, _) => saved = c)
+            .Returns(Task.CompletedTask);
+
+        await _sut.SetHologramOrgIdAsync("57606", TestContext.Current.CancellationToken);
+
+        saved.ShouldNotBeNull();
+        saved.HologramOrgId.ShouldBe("57606");
+    }
+
+    [Fact]
+    public async Task GetHologramOrgIdAsync_ReturnsStoredValue()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SharedCredential { HologramOrgId = "57606" });
+
+        var orgId = await _sut.GetHologramOrgIdAsync(TestContext.Current.CancellationToken);
+
+        orgId.ShouldBe("57606");
+    }
+
+    [Fact]
+    public async Task DeleteGeolocationKeyAsync_Throws_WhenNothingConfigured()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SharedCredential());
+
+        await Should.ThrowAsync<CredentialNotConfiguredException>(
+            () => _sut.DeleteGeolocationKeyAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task DeleteHologramOrgIdAsync_Throws_WhenNothingConfigured()
+    {
+        _repository.Setup(r => r.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SharedCredential());
+
+        await Should.ThrowAsync<CredentialNotConfiguredException>(
+            () => _sut.DeleteHologramOrgIdAsync(TestContext.Current.CancellationToken));
+    }
 }

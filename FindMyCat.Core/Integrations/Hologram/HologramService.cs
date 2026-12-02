@@ -111,9 +111,12 @@ public sealed class HologramService(
                                    ?? throw new HologramDeviceNotFoundException($"no Hologram device registered with IMEI '{imei}'");
             messageId = await client.SendMessageAsync(apiKey, hologramDeviceId, message, cancellationToken);
         }
-        catch (FindMyCatException)
+        catch (FindMyCatException ex)
         {
-            await RecordAsync(imei, new() { ["command"] = commandName, ["status"] = "fail", ["reason"] = "could not reach hologram" }, cancellationToken);
+            var reason = ex is HologramDeviceNotFoundException
+                ? "device not registered in hologram"
+                : "could not reach hologram";
+            await RecordAsync(imei, new() { ["command"] = commandName, ["status"] = "fail", ["reason"] = reason }, cancellationToken);
             throw;
         }
 

@@ -37,6 +37,26 @@ public class CredentialsController(ICredentialService credentialService) : Contr
         return NoContent();
     }
 
+    [HttpPut("hologram-org")]
+    [Authorize(Roles = nameof(UserRole.Administrator))]
+    public async Task<IActionResult> SetHologramOrg(
+        [FromBody] SetHologramOrgRequest request,
+        CancellationToken cancellationToken)
+    {
+        await credentialService.SetHologramOrgIdAsync(request.OrgId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("geolocation")]
+    [Authorize(Roles = nameof(UserRole.Administrator))]
+    public async Task<IActionResult> SetGeolocation(
+        [FromBody] SetGeolocationCredentialRequest request,
+        CancellationToken cancellationToken)
+    {
+        await credentialService.SetGeolocationKeyAsync(request.ApiKey, cancellationToken);
+        return NoContent();
+    }
+
     [HttpDelete("traccar")]
     [Authorize(Roles = nameof(UserRole.Administrator))]
     public async Task<IActionResult> DeleteTraccar(CancellationToken cancellationToken)
@@ -50,6 +70,22 @@ public class CredentialsController(ICredentialService credentialService) : Contr
     public async Task<IActionResult> DeleteHologram(CancellationToken cancellationToken)
     {
         await credentialService.DeleteHologramKeyAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("hologram-org")]
+    [Authorize(Roles = nameof(UserRole.Administrator))]
+    public async Task<IActionResult> DeleteHologramOrg(CancellationToken cancellationToken)
+    {
+        await credentialService.DeleteHologramOrgIdAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("geolocation")]
+    [Authorize(Roles = nameof(UserRole.Administrator))]
+    public async Task<IActionResult> DeleteGeolocation(CancellationToken cancellationToken)
+    {
+        await credentialService.DeleteGeolocationKeyAsync(cancellationToken);
         return NoContent();
     }
 

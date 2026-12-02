@@ -2,8 +2,10 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using FindMyCat.Core.Integrations.Hologram;
+using FindMyCat.Core.Services;
 using FindMyCat.UnitTests.Infrastructure;
 using Json.Schema;
+using Moq;
 using JsonPointer = Json.Pointer.JsonPointer;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.OpenApi;
@@ -163,7 +165,8 @@ public class HologramApiContractTests(HologramOpenApiSpecFixture fixture) : ICla
             };
         });
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://hologram.test/") };
-        var client = new HologramClient(httpClient, new HologramSettings(null), NullLogger<HologramClient>.Instance);
+        var credentials = new Mock<ICredentialService>();
+        var client = new HologramClient(httpClient, credentials.Object, NullLogger<HologramClient>.Instance);
 
         await client.SendMessageAsync("key", 42, "ping");
 

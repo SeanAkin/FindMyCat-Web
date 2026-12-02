@@ -4,7 +4,9 @@ using System.Text.Json;
 using FindMyCat.Core.Integrations.CellLocation;
 using FindMyCat.Core.Integrations.Geolocation;
 using FindMyCat.Core.Integrations.WifiLocation;
+using FindMyCat.Core.Services;
 using FindMyCat.UnitTests.Infrastructure;
+using Moq;
 
 namespace FindMyCat.UnitTests.Services.Geolocation;
 
@@ -16,8 +18,12 @@ public sealed class GoogleGeolocationClientTests
         new("01:02:03:04:05:06", -71)
     ];
 
-    private static GoogleGeolocationClient CreateClient(StubHttpMessageHandler handler, string? apiKey = "google-key") =>
-        new(new HttpClient(handler) { BaseAddress = new Uri("https://google.test/") }, new GeolocationSettings(apiKey));
+    private static GoogleGeolocationClient CreateClient(StubHttpMessageHandler handler, string? apiKey = "google-key")
+    {
+        var credentials = new Mock<ICredentialService>();
+        credentials.Setup(c => c.GetGeolocationKeyAsync(It.IsAny<CancellationToken>())).ReturnsAsync(apiKey);
+        return new(new HttpClient(handler) { BaseAddress = new Uri("https://google.test/") }, credentials.Object);
+    }
 
     [Fact]
     public async Task Sends_the_access_points_and_returns_the_fix()
