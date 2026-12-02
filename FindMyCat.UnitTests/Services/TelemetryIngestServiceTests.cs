@@ -98,4 +98,34 @@ public class TelemetryIngestServiceTests
             () => _sut.RecordStatusAsync("collar-1", Json("""[1,2,3]"""),
                 TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task RecordStatusAsync_NamesSettingValuesInDefinitionOrder()
+    {
+        DeviceEvent? saved = null;
+        _repository.Setup(r => r.AddAsync(It.IsAny<DeviceEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<DeviceEvent, CancellationToken>((e, _) => saved = e)
+            .Returns(Task.CompletedTask);
+
+        await _sut.RecordStatusAsync("collar-1",
+            Json("""{"kind":"settings","values":[30,1800,60,5,0,2,120,0,0,1,1500,10,10,30000,62,120,4000,7]}"""),
+            TestContext.Current.CancellationToken);
+
+        saved!.Kind.ShouldBe("settings");
+        var stored = JsonDocument.Parse(saved.Payload).RootElement;
+        stored.GetProperty("lost_interval_s").GetInt32().ShouldBe(30);
+        stored.GetProperty("lora_absence_timeout_s").GetInt32().ShouldBe(60);
+        stored.GetProperty("gnss_before_wifi").GetInt32().ShouldBe(0);
+        stored.GetProperty("ble_advert_interval_ms").GetInt32().ShouldBe(4000);
+        stored.GetProperty("setting_17").GetInt32().ShouldBe(7);
+        stored.TryGetProperty("values", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task RecordStatusAsync_RejectsSettingsWithoutValues()
+    {
+        await Should.ThrowAsync<TelemetryPayloadException>(
+            () => _sut.RecordStatusAsync("collar-1", Json("""{"kind":"settings"}"""),
+                TestContext.Current.CancellationToken));
+    }
 }

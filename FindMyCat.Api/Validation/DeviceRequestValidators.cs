@@ -12,6 +12,17 @@ public sealed class HistoryRangeRequestValidator : AbstractValidator<HistoryRang
     }
 }
 
+public sealed class SaveDeviceRequestValidator : AbstractValidator<SaveDeviceRequest>
+{
+    public SaveDeviceRequestValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty();
+        RuleFor(request => request.UniqueId).NotEmpty();
+        RuleFor(request => request.Attributes).NotNull();
+        RuleFor(request => request.Attributes!.Emoji).NotEmpty().When(request => request.Attributes is not null);
+    }
+}
+
 public sealed class DeviceEventsRequestValidator : AbstractValidator<DeviceEventsRequest>
 {
     public DeviceEventsRequestValidator()

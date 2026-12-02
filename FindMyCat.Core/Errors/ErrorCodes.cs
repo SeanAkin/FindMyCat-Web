@@ -19,6 +19,7 @@ public static class ErrorCodes
 
     public const string DeviceNotFound = "device_not_found";
     public const string DevicePositionNotFound = "device_position_not_found";
+    public const string DeviceRejected = "device_rejected";
     public const string InvalidRange = "invalid_range";
     public const string RangeTooLarge = "range_too_large";
 
@@ -31,6 +32,10 @@ public static class ErrorCodes
     public const string HologramDeviceNotFound = "hologram_device_not_found";
     public const string HologramCredentialRejected = "hologram_credential_rejected";
     public const string HologramUnavailable = "hologram_unavailable";
+
+    public const string InvalidDeviceSettings = "invalid_device_settings";
+
+    public const string ProvisioningNotConfigured = "provisioning_not_configured";
 
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

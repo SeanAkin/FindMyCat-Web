@@ -2,6 +2,7 @@ import { api } from '@/api/http'
 import type {
   DeviceEventResponse,
   DeviceResponse,
+  DeviceStateResponse,
   PositionResponse,
 } from '@/api/types'
 
@@ -25,7 +26,7 @@ export const getDeviceHistory = (
 }
 
 export const getDeviceState = (deviceId: number, signal?: AbortSignal) =>
-  api.get<DeviceEventResponse[]>(`/api/devices/${deviceId}/state`, signal)
+  api.get<DeviceStateResponse>(`/api/devices/${deviceId}/state`, signal)
 
 export const getDeviceEvents = (
   deviceId: number,
@@ -44,10 +45,10 @@ export const getDeviceEvents = (
 }
 
 export const pingDevice = (deviceId: number, signal?: AbortSignal) =>
-  api.post<void>(`/api/devices/${deviceId}/ping`, undefined, signal)
+  api.post<void>(`/api/devices/${deviceId}/command/ping`, undefined, signal)
 
 export const markDeviceLost = (deviceId: number, signal?: AbortSignal) =>
-  api.post<void>(`/api/devices/${deviceId}/lost`, undefined, signal)
+  api.post<void>(`/api/devices/${deviceId}/command/lost`, undefined, signal)
 
 export const markDeviceActive = (deviceId: number, signal?: AbortSignal) =>
-  api.post<void>(`/api/devices/${deviceId}/active`, undefined, signal)
+  api.post<void>(`/api/devices/${deviceId}/command/active`, undefined, signal)

@@ -14,6 +14,10 @@ public sealed class HologramCredentialRejectedException(string? logDetail = null
     : FindMyCatException(HttpStatusCode.Conflict, ErrorCodes.HologramCredentialRejected,
         "Hologram rejected the stored API key. Please re-enter your Hologram API key.", logDetail, innerException);
 
+public sealed class InvalidDeviceSettingsException(string problem)
+    : FindMyCatException(HttpStatusCode.BadRequest, ErrorCodes.InvalidDeviceSettings,
+        $"Those settings can't be sent to the collar: {problem}.");
+
 public sealed class HologramUnavailableException(string? logDetail = null, Exception? innerException = null)
     : FindMyCatException(HttpStatusCode.BadGateway, ErrorCodes.HologramUnavailable,
         "Hologram is currently unavailable. Please try again.", logDetail, innerException);

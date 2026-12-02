@@ -2,8 +2,10 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using FindMyCat.Core.Integrations.Hologram;
+using FindMyCat.Core.Services;
 using FindMyCat.UnitTests.Infrastructure;
 using Json.Schema;
+using Moq;
 using JsonPointer = Json.Pointer.JsonPointer;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.OpenApi;
@@ -93,9 +95,21 @@ public class HologramApiContractTests(HologramOpenApiSpecFixture fixture) : ICla
     [Fact]
     public void SendMessage_response_dto_satisfies_the_documented_schema()
     {
-        var sampleResponse = new HologramClient.SendMessageResponseDto(Success: true, Error: null);
+        var sampleResponse = new HologramClient.SendMessageResponseDto(
+            Success: true,
+            Error: null,
+            Data: [new HologramClient.QueuedMessageDto("cc9459f1-33b6-4365-9549-55cb3b12c9ec")]);
 
         AssertDtoSatisfiesSchema(ResponseSchemaPointer("/devices/messages", HttpMethod.Post, "200"), sampleResponse);
+    }
+
+    [Fact]
+    public void CellularLink_still_has_the_state_we_read()
+    {
+        // last_connect_time and lastsession are live-API fields the snapshot omits.
+        var link = fixture.Document.Components!.Schemas!["CellularLinkInDevice"];
+
+        link.Properties!.ContainsKey("state").ShouldBeTrue();
     }
 
     private static JsonPointer RequestSchemaPointer(string apiPath, HttpMethod method) =>
@@ -151,7 +165,8 @@ public class HologramApiContractTests(HologramOpenApiSpecFixture fixture) : ICla
             };
         });
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://hologram.test/") };
-        var client = new HologramClient(httpClient, NullLogger<HologramClient>.Instance);
+        var credentials = new Mock<ICredentialService>();
+        var client = new HologramClient(httpClient, credentials.Object, NullLogger<HologramClient>.Instance);
 
         await client.SendMessageAsync("key", 42, "ping");
 

@@ -49,7 +49,9 @@ function visitWithSelectedDevice() {
 describe('device commands', () => {
   it('sends a ping immediately, no confirmation dialog', () => {
     visitWithSelectedDevice()
-    cy.intercept('POST', '/api/devices/1/ping', { statusCode: 204 }).as('ping')
+    cy.intercept('POST', '/api/devices/1/command/ping', {
+      statusCode: 204,
+    }).as('ping')
 
     cy.contains('button', 'Ping').click()
 
@@ -60,7 +62,9 @@ describe('device commands', () => {
 
   it('requires confirmation before sending Mark Lost, then shows the lost-mode intent badge', () => {
     visitWithSelectedDevice()
-    cy.intercept('POST', '/api/devices/1/lost', { statusCode: 204 }).as('lost')
+    cy.intercept('POST', '/api/devices/1/command/lost', {
+      statusCode: 204,
+    }).as('lost')
 
     cy.contains('button', 'Mark Lost').click()
     cy.get('[role="alertdialog"]').should('be.visible')
@@ -74,7 +78,7 @@ describe('device commands', () => {
 
   it('cancelling the confirmation dialog does not send Mark Active', () => {
     visitWithSelectedDevice()
-    cy.intercept('POST', '/api/devices/1/active', {
+    cy.intercept('POST', '/api/devices/1/command/active', {
       statusCode: 204,
     }).as('active')
 
@@ -87,7 +91,7 @@ describe('device commands', () => {
 
   it('maps a hologram error to a clear toast message', () => {
     visitWithSelectedDevice()
-    cy.intercept('POST', '/api/devices/1/ping', {
+    cy.intercept('POST', '/api/devices/1/command/ping', {
       statusCode: 409,
       body: {
         code: 'hologram_not_configured',

@@ -2,17 +2,21 @@ using System.Net;
 using System.Text;
 using FindMyCat.Core.Errors;
 using FindMyCat.Core.Integrations.Hologram;
+using FindMyCat.Core.Services;
 using FindMyCat.UnitTests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace FindMyCat.UnitTests.Services.Hologram;
 
 public class HologramClientTests
 {
-    private static HologramClient CreateClient(StubHttpMessageHandler handler)
+    private static HologramClient CreateClient(StubHttpMessageHandler handler, string? orgId = null)
     {
+        var credentials = new Mock<ICredentialService>();
+        credentials.Setup(c => c.GetHologramOrgIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(orgId);
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://hologram.test/") };
-        return new HologramClient(httpClient, NullLogger<HologramClient>.Instance);
+        return new HologramClient(httpClient, credentials.Object, NullLogger<HologramClient>.Instance);
     }
 
     [Fact]
@@ -36,6 +40,18 @@ public class HologramClientTests
         var id = await client.FindDeviceIdByImeiAsync("key", "no-match", TestContext.Current.CancellationToken);
 
         id.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task FindDeviceIdByImei_searches_within_the_configured_organization()
+    {
+        var handler = StubHttpMessageHandler.ReturningJson(_ =>
+            (HttpStatusCode.OK, """{"success":true,"data":[{"id":555,"name":"unique-1"}]}"""));
+        var client = CreateClient(handler, orgId: "57606");
+
+        await client.FindDeviceIdByImeiAsync("key", "unique-1", TestContext.Current.CancellationToken);
+
+        handler.Requests.Single().RequestUri!.Query.ShouldBe("?name=unique-1&orgid=57606");
     }
 
     [Fact]
@@ -73,6 +89,33 @@ public class HologramClientTests
         capturedBody.ShouldContain("\"data\":\"lost\"");
         capturedBody.ShouldContain("\"port\":12345");
         capturedBody.ShouldContain("\"protocol\":\"UDP\"");
+    }
+
+    [Fact]
+    public async Task GetSimStatus_reads_cellular_link_and_last_session()
+    {
+        var handler = StubHttpMessageHandler.ReturningJson(_ => (HttpStatusCode.OK, """
+            {"success":true,"data":{"id":555,
+              "links":{"cellular":[{"state":"LIVE","last_connect_time":"2026-11-01 10:00:00"}]},
+              "lastsession":{"active":true}}}
+            """));
+        var client = CreateClient(handler);
+
+        var sim = await client.GetSimStatusAsync("key", 555, TestContext.Current.CancellationToken);
+
+        sim.ShouldBe(new HologramSimStatus("LIVE", "2026-11-01 10:00:00", new HologramSession(true)));
+        handler.Requests.Single().RequestUri!.AbsolutePath.ShouldBe("/api/1/devices/555");
+    }
+
+    [Fact]
+    public async Task GetSimStatus_tolerates_missing_link_and_session()
+    {
+        var handler = StubHttpMessageHandler.ReturningJson(_ => (HttpStatusCode.OK, """{"success":true,"data":{"id":555}}"""));
+        var client = CreateClient(handler);
+
+        var sim = await client.GetSimStatusAsync("key", 555, TestContext.Current.CancellationToken);
+
+        sim.ShouldBe(new HologramSimStatus(null, null, null));
     }
 
     [Fact]

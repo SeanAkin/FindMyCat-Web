@@ -28,28 +28,31 @@ export interface PositionResponse {
 }
 
 export interface NetworkTelemetry {
-  status: string | null
-  mode: number | null
-  edrxSeconds: number | null
+  status?: string
+  mode?: number
+  edrx_s?: number
 }
 
 export interface CommandTelemetry {
-  command: string | null
-  status: string | null
-  reason: string | null
-  method: string | null
-  satellites: number | null
-  elapsedSeconds: number | null
-  battery: number | null
-  uptimeSeconds: number | null
+  command?: string
+  status?: string
+  reason?: string
+  method?: string
+  satellites?: number
+  elapsed_s?: number
+  battery?: number
+  uptime_s?: number
 }
+
+export type DeviceStateEntry = { id: number; receivedAt: string } & Record<string, unknown>
+
+export type DeviceStateResponse = Record<string, DeviceStateEntry>
 
 export interface DeviceEventResponse {
   id: number
   receivedAt: string
   kind: string
-  data: NetworkTelemetry | CommandTelemetry | null
-  raw: unknown
+  payload: Record<string, unknown>
 }
 
 export type DeviceStatus = 'online' | 'offline' | 'unknown'
@@ -80,6 +83,8 @@ export interface TraccarConnectionStatusResponse {
 export interface CredentialStatusResponse {
   traccarConfigured: boolean
   hologramConfigured: boolean
+  hologramOrgIdConfigured: boolean
+  geolocationConfigured: boolean
   ingestConfigured: boolean
 }
 
@@ -117,6 +122,7 @@ export type ApiErrorCode =
   | 'invalid_telemetry_payload'
   | 'device_not_found'
   | 'device_position_not_found'
+  | 'device_rejected'
   | 'invalid_range'
   | 'range_too_large'
   | 'traccar_not_configured'
@@ -127,3 +133,5 @@ export type ApiErrorCode =
   | 'hologram_device_not_found'
   | 'hologram_credential_rejected'
   | 'hologram_unavailable'
+  | 'invalid_device_settings'
+  | 'provisioning_not_configured'

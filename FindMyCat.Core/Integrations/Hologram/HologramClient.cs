@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 
 using FindMyCat.Core.Errors;
+using FindMyCat.Core.Services;
 
 namespace FindMyCat.Core.Integrations.Hologram;
 
@@ -14,10 +15,17 @@ public interface IHologramClient
 {
     Task<int?> FindDeviceIdByImeiAsync(string apiKey, string imei, CancellationToken cancellationToken = default);
 
-    Task SendMessageAsync(string apiKey, int hologramDeviceId, string command, CancellationToken cancellationToken = default);
+    Task<string?> SendMessageAsync(string apiKey, int hologramDeviceId, string command, CancellationToken cancellationToken = default);
+
+    Task<HologramSimStatus> GetSimStatusAsync(string apiKey, int hologramDeviceId, CancellationToken cancellationToken = default);
 }
 
-public sealed class HologramClient(HttpClient httpClient, ILogger<HologramClient> logger) : IHologramClient
+// Mirrors Hologram's device object: SIM state from links.cellular[0], session from lastsession.
+public sealed record HologramSimStatus(string? State, string? LastConnectTime, HologramSession? LastSession);
+
+public sealed record HologramSession(bool Active);
+
+public sealed class HologramClient(HttpClient httpClient, ICredentialService credentialService, ILogger<HologramClient> logger) : IHologramClient
 {
     // Outdoor location engine (NewUdpListener.c) binds this port and expects "UDP" delivery
     private const int CollarUdpPort = 12345;
@@ -29,12 +37,19 @@ public sealed class HologramClient(HttpClient httpClient, ILogger<HologramClient
     {
         httpClient.DefaultRequestHeaders.Authorization = BasicAuth(apiKey);
 
-        using var response = await httpClient.GetAsync($"api/1/devices/?name={Uri.EscapeDataString(imei)}", cancellationToken);
+        var query = $"api/1/devices/?name={Uri.EscapeDataString(imei)}";
+        var orgId = await credentialService.GetHologramOrgIdAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(orgId))
+        {
+            query += $"&orgid={Uri.EscapeDataString(orgId)}";
+        }
+
+        using var response = await httpClient.GetAsync(query, cancellationToken);
         var payload = await ReadResponseAsync<DevicesListResponseDto>(response, cancellationToken);
         return payload.Data?.FirstOrDefault()?.Id;
     }
 
-    public async Task SendMessageAsync(string apiKey, int hologramDeviceId, string command, CancellationToken cancellationToken = default)
+    public async Task<string?> SendMessageAsync(string apiKey, int hologramDeviceId, string command, CancellationToken cancellationToken = default)
     {
         httpClient.DefaultRequestHeaders.Authorization = BasicAuth(apiKey);
 
@@ -43,7 +58,18 @@ public sealed class HologramClient(HttpClient httpClient, ILogger<HologramClient
             new SendMessageRequestDto([hologramDeviceId], command, CollarUdpPort, CollarProtocol),
             JsonOptions,
             cancellationToken);
-        await ReadResponseAsync<SendMessageResponseDto>(response, cancellationToken);
+        var payload = await ReadResponseAsync<SendMessageResponseDto>(response, cancellationToken);
+        return payload.Data?.FirstOrDefault()?.MessageId;
+    }
+
+    public async Task<HologramSimStatus> GetSimStatusAsync(string apiKey, int hologramDeviceId, CancellationToken cancellationToken = default)
+    {
+        httpClient.DefaultRequestHeaders.Authorization = BasicAuth(apiKey);
+
+        using var response = await httpClient.GetAsync($"api/1/devices/{hologramDeviceId}", cancellationToken);
+        var payload = await ReadResponseAsync<DeviceResponseDto>(response, cancellationToken);
+        var link = payload.Data?.Links?.Cellular?.FirstOrDefault();
+        return new HologramSimStatus(link?.State, link?.LastConnectTime, payload.Data?.LastSession);
     }
 
     private static AuthenticationHeaderValue BasicAuth(string apiKey) =>
@@ -91,5 +117,21 @@ public sealed class HologramClient(HttpClient httpClient, ILogger<HologramClient
     // Hologram expects the contract in this format for sending messages to our sim (device)
     internal sealed record SendMessageRequestDto([property: JsonPropertyName("deviceids")] int[] DeviceIds, string Data, int Port, string Protocol);
 
-    internal sealed record SendMessageResponseDto(bool Success, string? Error) : IHologramEnvelope;
+    internal sealed record SendMessageResponseDto(bool Success, string? Error, List<QueuedMessageDto>? Data) : IHologramEnvelope;
+
+    internal sealed record QueuedMessageDto([property: JsonPropertyName("messageid")] string? MessageId);
+
+    internal sealed record DeviceResponseDto(bool Success, string? Error, DeviceDetailDto? Data) : IHologramEnvelope;
+
+    // lastsession is in the live API but missing from the OpenAPI snapshot.
+    internal sealed record DeviceDetailDto(
+        int Id,
+        DeviceLinksDto? Links,
+        [property: JsonPropertyName("lastsession")] HologramSession? LastSession);
+
+    internal sealed record DeviceLinksDto(List<CellularLinkDto>? Cellular);
+
+    internal sealed record CellularLinkDto(
+        string? State,
+        [property: JsonPropertyName("last_connect_time")] string? LastConnectTime);
 }

@@ -47,13 +47,15 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: true,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
     })
     render(<CredentialVaultPanel />)
 
     expect(screen.getAllByText('Configured')).toHaveLength(1)
-    expect(screen.getAllByText('Not configured')).toHaveLength(2)
+    expect(screen.getAllByText('Not configured')).toHaveLength(4)
     const traccarInput = screen.getByPlaceholderText('Traccar API token')
     const hologramInput = screen.getByPlaceholderText('Hologram API key')
     expect(traccarInput).toHaveAttribute('type', 'password')
@@ -67,13 +69,25 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: true,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
     })
     render(<CredentialVaultPanel />)
 
-    expect(screen.getByRole('button', { name: 'Set' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Rotate' })).toBeInTheDocument()
+    const traccarForm = screen
+      .getByPlaceholderText('Traccar API token')
+      .closest('form')!
+    const hologramForm = screen
+      .getByPlaceholderText('Hologram API key')
+      .closest('form')!
+    expect(
+      within(traccarForm).getByRole('button', { name: 'Set' }),
+    ).toBeInTheDocument()
+    expect(
+      within(hologramForm).getByRole('button', { name: 'Rotate' }),
+    ).toBeInTheDocument()
   })
 
   it('sets a Traccar token, clears the input, and refreshes status', async () => {
@@ -84,6 +98,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
       fetchCredentialStatus,
@@ -115,6 +131,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: true,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
       fetchCredentialStatus,
@@ -139,6 +157,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: true,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
     })
@@ -160,6 +180,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
       fetchCredentialStatus,
@@ -186,6 +208,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: true,
       },
       fetchCredentialStatus,
@@ -215,6 +239,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: true,
       },
       fetchCredentialStatus,
@@ -238,6 +264,8 @@ describe('CredentialVaultPanel', () => {
     vi.mocked(getCredentialStatus).mockResolvedValue({
       traccarConfigured: false,
       hologramConfigured: false,
+      hologramOrgIdConfigured: false,
+      geolocationConfigured: false,
       ingestConfigured: true,
     })
     useAdminStore.setState({
@@ -245,6 +273,8 @@ describe('CredentialVaultPanel', () => {
       credentials: {
         traccarConfigured: false,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
     })

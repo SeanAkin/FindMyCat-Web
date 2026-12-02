@@ -2,11 +2,15 @@ import { Check, Copy, KeyRound, TriangleAlert } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import {
+  deleteGeolocationKey,
   deleteHologramKey,
+  deleteHologramOrgId,
   deleteIngestKey,
   deleteTraccarToken,
   rotateIngestKey,
+  setGeolocationKey,
   setHologramKey,
+  setHologramOrgId,
   setTraccarToken,
 } from '@/api/credentials'
 import { toApiError } from '@/api/http'
@@ -47,6 +51,7 @@ interface CredentialFieldProps {
   onSet: (value: string) => Promise<void>
   onClear: () => Promise<void>
   clearWarning: string
+  secret?: boolean
 }
 
 function CredentialField({
@@ -56,6 +61,7 @@ function CredentialField({
   onSet,
   onClear,
   clearWarning,
+  secret = true,
 }: CredentialFieldProps) {
   const [value, setValue] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -109,7 +115,7 @@ function CredentialField({
         className="flex flex-wrap gap-2"
       >
         <Input
-          type="password"
+          type={secret ? 'password' : 'text'}
           autoComplete="off"
           placeholder={placeholder}
           value={value}
@@ -411,6 +417,35 @@ export function CredentialVaultPanel() {
                   await fetchCredentialStatus()
                 }}
                 clearWarning="Collar commands (ping, mark lost/active) will stop working until a new key is set."
+              />
+              <CredentialField
+                label="Hologram organisation ID"
+                configured={credentials.hologramOrgIdConfigured}
+                placeholder="Hologram organisation ID"
+                secret={false}
+                onSet={async (value) => {
+                  await setHologramOrgId(value)
+                  await fetchCredentialStatus()
+                }}
+                onClear={async () => {
+                  await deleteHologramOrgId()
+                  await fetchCredentialStatus()
+                }}
+                clearWarning="Hologram device lookups will no longer be scoped to a single organisation."
+              />
+              <CredentialField
+                label="Google geolocation API key"
+                configured={credentials.geolocationConfigured}
+                placeholder="Google geolocation API key"
+                onSet={async (value) => {
+                  await setGeolocationKey(value)
+                  await fetchCredentialStatus()
+                }}
+                onClear={async () => {
+                  await deleteGeolocationKey()
+                  await fetchCredentialStatus()
+                }}
+                clearWarning="Wi-Fi and cell location pings will stop placing the collar until a new key is set."
               />
               <IngestKeyField
                 configured={credentials.ingestConfigured}

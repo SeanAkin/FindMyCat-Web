@@ -1,9 +1,11 @@
+using FindMyCat.Api.Controllers;
 using FindMyCat.Api.Hubs;
 using FindMyCat.Api.Json;
 using FindMyCat.Core;
 using FindMyCat.Core.Integrations.Hologram;
 using FindMyCat.Core.Integrations.Traccar;
 using FindMyCat.Core.Integrations.Traccar.Socket;
+using FindMyCat.Core.Integrations.Geolocation;
 using FindMyCat.Core.Security;
 using FindMyCat.Core.Services;
 using FindMyCat.Data;
@@ -13,6 +15,9 @@ namespace FindMyCat.Api.Extensions;
 
 public static class CoreServiceCollectionExtensions
 {
+    private const string GoogleApisBaseUrl = "https://www.googleapis.com/";
+    private const string HologramBaseUrl = "https://dashboard.hologram.io/";
+
     public static IServiceCollection AddFindMyCatServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddFindMyCatCore();
@@ -20,6 +25,13 @@ public static class CoreServiceCollectionExtensions
         services.AddCredentialProtection(configuration);
         services.AddIntegrationClients(configuration);
         services.AddLiveUpdates(configuration);
+        services.AddSingleton(new FirmwareSettings(configuration["Firmware:Directory"] ?? "/firmware"));
+        services.AddSingleton(new HomeStationProvisioningSettings(
+            configuration["Provisioning:BrokerHost"],
+            configuration.GetValue("Provisioning:BrokerPort", 8883),
+            configuration["Provisioning:HomeStationTopic"],
+            configuration["Provisioning:WifiScanTopic"],
+            configuration["Provisioning:BrokerCaCertificateFile"] ?? "/broker-ca/broker-cert.pem"));
 
         return services;
     }
@@ -58,9 +70,25 @@ public static class CoreServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(15);
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false });
 
+        // Traccar takes OsmAnd positions on its own port, 5055 unless configured otherwise.
+        var osmAndUrl = configuration["Traccar:OsmAndUrl"] is { Length: > 0 } configured
+            ? new Uri(configured)
+            : new UriBuilder(traccarBaseUri) { Port = 5055, Path = "/" }.Uri;
+        services.AddHttpClient<ITraccarPositionClient, TraccarPositionClient>(client =>
+        {
+            client.BaseAddress = osmAndUrl;
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        services.AddHttpClient<IGoogleGeolocationClient, GoogleGeolocationClient>(client =>
+        {
+            client.BaseAddress = new Uri(GoogleApisBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
         services.AddHttpClient<IHologramClient, HologramClient>(client =>
         {
-            client.BaseAddress = new Uri("https://dashboard.hologram.io/");
+            client.BaseAddress = new Uri(HologramBaseUrl);
             client.Timeout = TimeSpan.FromSeconds(15);
         }).AddHttpMessageHandler<HologramTransportExceptionHandler>();
     }
@@ -76,9 +104,11 @@ public static class CoreServiceCollectionExtensions
             sp.GetRequiredService<IHubContext<DevicesHub, IDevicesClient>>(),
             sp.GetRequiredService<ILogger<DevicesHubPublisher>>(),
             liveUpdatesEnabled ? TraccarConnectionStatus.Unavailable : TraccarConnectionStatus.LiveUpdatesDisabled));
-        services.AddSingleton<ITraccarUpdatePublisher>(sp => sp.GetRequiredService<DevicesHubPublisher>());
         services.AddSingleton<DevicesHubConnections>();
-        services.AddSingleton<IConnectedClients>(sp => sp.GetRequiredService<DevicesHubConnections>());
+        services.AddSingleton<TraccarSocketPassthrough>();
+        services.AddSingleton<LiveClients>();
+        services.AddSingleton<ITraccarUpdatePublisher>(sp => sp.GetRequiredService<LiveClients>());
+        services.AddSingleton<IConnectedClients>(sp => sp.GetRequiredService<LiveClients>());
 
         if (liveUpdatesEnabled)
         {

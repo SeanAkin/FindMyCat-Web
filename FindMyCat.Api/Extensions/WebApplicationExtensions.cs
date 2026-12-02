@@ -1,5 +1,6 @@
 using FindMyCat.Api.Errors;
 using FindMyCat.Api.Hubs;
+using FindMyCat.Core.Services;
 using FindMyCat.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,11 +25,13 @@ public static class WebApplicationExtensions
         return app;
     }
 
-    public static WebApplication RejectCrossOriginHubRequests(this WebApplication app)
+    private static readonly string[] LiveUpdateRoutes = [DevicesHub.Route, TraccarSocketPassthrough.Route];
+
+    public static WebApplication RejectCrossOriginLiveUpdateRequests(this WebApplication app)
     {
         app.Use(async (context, next) =>
         {
-            if (context.Request.Path.StartsWithSegments(DevicesHub.Route) && IsCrossOrigin(context.Request))
+            if (IsLiveUpdateRequest(context.Request) && IsCrossOrigin(context.Request))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
@@ -39,6 +42,9 @@ public static class WebApplicationExtensions
 
         return app;
     }
+
+    private static bool IsLiveUpdateRequest(HttpRequest request) =>
+        LiveUpdateRoutes.Any(route => request.Path.StartsWithSegments(route));
 
     internal static bool IsCrossOrigin(HttpRequest request)
     {
@@ -61,5 +67,42 @@ public static class WebApplicationExtensions
         db.Database.Migrate();
 
         return app;
+    }
+
+    public static async Task SeedCredentialsAsync(this WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var credentialService = scope.ServiceProvider.GetRequiredService<ICredentialService>();
+        var status = await credentialService.GetStatusAsync();
+
+        var traccarToken = app.Configuration["Traccar:ApiToken"];
+        if (!string.IsNullOrWhiteSpace(traccarToken) && !status.TraccarConfigured)
+        {
+            await credentialService.SetTraccarTokenAsync(traccarToken);
+        }
+
+        var hologramKey = app.Configuration["Hologram:ApiKey"];
+        if (!string.IsNullOrWhiteSpace(hologramKey) && !status.HologramConfigured)
+        {
+            await credentialService.SetHologramKeyAsync(hologramKey);
+        }
+
+        var hologramOrgId = app.Configuration["Hologram:OrgId"];
+        if (!string.IsNullOrWhiteSpace(hologramOrgId) && !status.HologramOrgIdConfigured)
+        {
+            await credentialService.SetHologramOrgIdAsync(hologramOrgId);
+        }
+
+        var geolocationKey = app.Configuration["Google:GeolocationApiKey"];
+        if (!string.IsNullOrWhiteSpace(geolocationKey) && !status.GeolocationConfigured)
+        {
+            await credentialService.SetGeolocationKeyAsync(geolocationKey);
+        }
+
+        var ingestKey = app.Configuration["Ingest:ApiKey"];
+        if (!string.IsNullOrWhiteSpace(ingestKey) && !status.IngestConfigured)
+        {
+            await credentialService.SetIngestKeyAsync(ingestKey);
+        }
     }
 }

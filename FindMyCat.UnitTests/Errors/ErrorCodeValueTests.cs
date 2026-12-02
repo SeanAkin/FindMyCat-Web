@@ -30,6 +30,7 @@ public sealed class ErrorCodeValueTests
         nameof(ErrorCodes.InvalidTelemetryPayload) => "invalid_telemetry_payload",
         nameof(ErrorCodes.DeviceNotFound) => "device_not_found",
         nameof(ErrorCodes.DevicePositionNotFound) => "device_position_not_found",
+        nameof(ErrorCodes.DeviceRejected) => "device_rejected",
         nameof(ErrorCodes.InvalidRange) => "invalid_range",
         nameof(ErrorCodes.RangeTooLarge) => "range_too_large",
         nameof(ErrorCodes.TraccarNotConfigured) => "traccar_not_configured",
@@ -40,6 +41,8 @@ public sealed class ErrorCodeValueTests
         nameof(ErrorCodes.HologramDeviceNotFound) => "hologram_device_not_found",
         nameof(ErrorCodes.HologramCredentialRejected) => "hologram_credential_rejected",
         nameof(ErrorCodes.HologramUnavailable) => "hologram_unavailable",
+        nameof(ErrorCodes.InvalidDeviceSettings) => "invalid_device_settings",
+        nameof(ErrorCodes.ProvisioningNotConfigured) => "provisioning_not_configured",
         _ => throw new ArgumentOutOfRangeException(
             nameof(constantName), constantName,
             "New error code: add the value it sends here, and to the ApiErrorCode union in FindMyCat.UI/src/api/types.ts.")

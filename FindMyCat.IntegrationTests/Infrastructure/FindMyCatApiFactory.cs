@@ -1,6 +1,7 @@
 using FindMyCat.Core.Integrations.Hologram;
 using FindMyCat.Core.Integrations.Traccar;
 using FindMyCat.Core.Integrations.Traccar.Socket;
+using FindMyCat.Core.Integrations.Geolocation;
 using FindMyCat.Data;
 using FindMyCat.IntegrationTests.Stubs;
 using Microsoft.AspNetCore.Authentication;
@@ -23,9 +24,16 @@ public sealed class FindMyCatApiFactory : WebApplicationFactory<Program>, IAsync
 
     private string ConnectionString => $"Data Source={_dbPath}";
 
+    public string FirmwareDirectory { get; } =
+        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"findmycat-firmware-{Guid.NewGuid():N}")).FullName;
+
+    public string BrokerCaCertificateFile { get; } = Path.Combine(Path.GetTempPath(), $"findmycat-broker-ca-{Guid.NewGuid():N}.pem");
+
     public StubTraccarClient TraccarClient { get; } = new();
     public StubHologramClient HologramClient { get; } = new();
     public StubTraccarSocketClient TraccarSocketClient { get; } = new();
+    public StubGoogleGeolocationClient GoogleGeolocationClient { get; } = new();
+    public StubTraccarPositionClient TraccarPositionClient { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -47,6 +55,8 @@ public sealed class FindMyCatApiFactory : WebApplicationFactory<Program>, IAsync
             services.AddSingleton<ITraccarClient>(TraccarClient);
             services.AddSingleton<IHologramClient>(HologramClient);
             services.AddSingleton<ITraccarSocketClient>(TraccarSocketClient);
+            services.AddSingleton<IGoogleGeolocationClient>(GoogleGeolocationClient);
+            services.AddSingleton<ITraccarPositionClient>(TraccarPositionClient);
         });
 
         builder.ConfigureLogging(logging =>
@@ -104,6 +114,11 @@ public sealed class FindMyCatApiFactory : WebApplicationFactory<Program>, IAsync
             ["ConnectionStrings:Default"] = ConnectionString,
             ["Authentication:Google:ClientId"] = "test-client-id",
             ["Authentication:Google:ClientSecret"] = "test-client-secret",
-            ["Traccar:BaseUrl"] = "https://traccar.invalid/"
+            ["Traccar:BaseUrl"] = "https://traccar.invalid/",
+            ["Firmware:Directory"] = FirmwareDirectory,
+            ["Provisioning:BrokerHost"] = "api.example.com",
+            ["Provisioning:HomeStationTopic"] = "/homestation-location",
+            ["Provisioning:WifiScanTopic"] = "/wifi-scan",
+            ["Provisioning:BrokerCaCertificateFile"] = BrokerCaCertificateFile
         };
 }

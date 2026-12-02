@@ -35,6 +35,8 @@ function visitAdminPage() {
     body: {
       traccarConfigured: false,
       hologramConfigured: false,
+      hologramOrgIdConfigured: false,
+      geolocationConfigured: false,
       ingestConfigured: false,
     },
   }).as('credentials')
@@ -80,6 +82,8 @@ describe('admin area', () => {
       body: {
         traccarConfigured: true,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
     }).as('refreshedCredentials')
@@ -113,6 +117,8 @@ describe('admin area', () => {
       body: {
         traccarConfigured: false,
         hologramConfigured: false,
+        hologramOrgIdConfigured: false,
+        geolocationConfigured: false,
         ingestConfigured: false,
       },
     }).as('credentials')

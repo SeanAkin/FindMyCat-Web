@@ -16,16 +16,30 @@ public interface ICredentialService
     Task SetTraccarTokenAsync(string apiToken, CancellationToken cancellationToken = default);
 
     Task SetHologramKeyAsync(string apiKey, CancellationToken cancellationToken = default);
-    
+
+    Task SetHologramOrgIdAsync(string orgId, CancellationToken cancellationToken = default);
+
+    Task SetGeolocationKeyAsync(string apiKey, CancellationToken cancellationToken = default);
+
     Task DeleteTraccarTokenAsync(CancellationToken cancellationToken = default);
 
     Task DeleteHologramKeyAsync(CancellationToken cancellationToken = default);
-    
+
+    Task DeleteHologramOrgIdAsync(CancellationToken cancellationToken = default);
+
+    Task DeleteGeolocationKeyAsync(CancellationToken cancellationToken = default);
+
     Task<string?> GetTraccarTokenAsync(CancellationToken cancellationToken = default);
 
     Task<string?> GetHologramKeyAsync(CancellationToken cancellationToken = default);
 
+    Task<string?> GetHologramOrgIdAsync(CancellationToken cancellationToken = default);
+
+    Task<string?> GetGeolocationKeyAsync(CancellationToken cancellationToken = default);
+
     Task<string> RotateIngestKeyAsync(CancellationToken cancellationToken = default);
+
+    Task SetIngestKeyAsync(string apiKey, CancellationToken cancellationToken = default);
 
     Task DeleteIngestKeyAsync(CancellationToken cancellationToken = default);
 
@@ -51,6 +65,8 @@ public sealed class CredentialService(
         return new CredentialStatus(
             credential.TraccarApiTokenProtected is not null,
             credential.HologramApiKeyProtected is not null,
+            credential.HologramOrgId is not null,
+            credential.GeolocationApiKeyProtected is not null,
             credential.IngestApiKeyHash is not null);
     }
 
@@ -66,6 +82,20 @@ public sealed class CredentialService(
     {
         var credential = await GetOrCreateAsync(cancellationToken);
         credential.HologramApiKeyProtected = protector.Encrypt(apiKey);
+        await SaveAsync(credential, cancellationToken);
+    }
+
+    public async Task SetHologramOrgIdAsync(string orgId, CancellationToken cancellationToken = default)
+    {
+        var credential = await GetOrCreateAsync(cancellationToken);
+        credential.HologramOrgId = orgId;
+        await SaveAsync(credential, cancellationToken);
+    }
+
+    public async Task SetGeolocationKeyAsync(string apiKey, CancellationToken cancellationToken = default)
+    {
+        var credential = await GetOrCreateAsync(cancellationToken);
+        credential.GeolocationApiKeyProtected = protector.Encrypt(apiKey);
         await SaveAsync(credential, cancellationToken);
     }
 
@@ -94,6 +124,30 @@ public sealed class CredentialService(
         await SaveAsync(credential, cancellationToken);
     }
 
+    public async Task DeleteHologramOrgIdAsync(CancellationToken cancellationToken = default)
+    {
+        var credential = await credentialRepository.GetAsync(cancellationToken);
+        if (credential?.HologramOrgId is null)
+        {
+            throw new CredentialNotConfiguredException("Hologram organisation ID");
+        }
+
+        credential.HologramOrgId = null;
+        await SaveAsync(credential, cancellationToken);
+    }
+
+    public async Task DeleteGeolocationKeyAsync(CancellationToken cancellationToken = default)
+    {
+        var credential = await credentialRepository.GetAsync(cancellationToken);
+        if (credential?.GeolocationApiKeyProtected is null)
+        {
+            throw new CredentialNotConfiguredException("Google geolocation API key");
+        }
+
+        credential.GeolocationApiKeyProtected = null;
+        await SaveAsync(credential, cancellationToken);
+    }
+
     public async Task<string?> GetTraccarTokenAsync(CancellationToken cancellationToken = default)
     {
         var credential = await credentialRepository.GetAsync(cancellationToken);
@@ -105,14 +159,31 @@ public sealed class CredentialService(
         var credential = await credentialRepository.GetAsync(cancellationToken);
         return Decrypt(credential?.HologramApiKeyProtected, "Hologram API key");
     }
-    
+
+    public async Task<string?> GetHologramOrgIdAsync(CancellationToken cancellationToken = default)
+    {
+        var credential = await credentialRepository.GetAsync(cancellationToken);
+        return credential?.HologramOrgId;
+    }
+
+    public async Task<string?> GetGeolocationKeyAsync(CancellationToken cancellationToken = default)
+    {
+        var credential = await credentialRepository.GetAsync(cancellationToken);
+        return Decrypt(credential?.GeolocationApiKeyProtected, "Google geolocation API key");
+    }
+
     public async Task<string> RotateIngestKeyAsync(CancellationToken cancellationToken = default)
     {
         var apiKey = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(IngestKeySizeBytes));
+        await SetIngestKeyAsync(apiKey, cancellationToken);
+        return apiKey;
+    }
+
+    public async Task SetIngestKeyAsync(string apiKey, CancellationToken cancellationToken = default)
+    {
         var credential = await GetOrCreateAsync(cancellationToken);
         credential.IngestApiKeyHash = HashIngestKey(apiKey);
         await SaveAsync(credential, cancellationToken);
-        return apiKey;
     }
 
     public async Task DeleteIngestKeyAsync(CancellationToken cancellationToken = default)
