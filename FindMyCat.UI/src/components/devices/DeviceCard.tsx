@@ -18,7 +18,7 @@ interface DeviceCardProps {
 }
 
 export function DeviceCard({ device, selected, onSelect }: DeviceCardProps) {
-  const battery = device.position?.batteryLevel ?? null
+  const battery = device.position?.attributes?.batteryLevel ?? null
   const BatteryIcon =
     battery !== null && battery <= 20 ? BatteryLow : BatteryMedium
 

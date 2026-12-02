@@ -25,12 +25,11 @@ const onlineDevice = {
     latitude: 51.5074,
     longitude: -0.1278,
     altitude: 10,
-    speedKnots: 1.2,
+    speed: 1.2,
     course: 90,
     accuracy: 5,
     valid: true,
-    batteryLevel: 80,
-    satellites: 8,
+    attributes: { batteryLevel: 80, sat: 8 },
   },
 }
 
@@ -49,12 +48,11 @@ const offlineDevice = {
     latitude: 51.51,
     longitude: -0.13,
     altitude: 8,
-    speedKnots: 0,
+    speed: 0,
     course: 0,
     accuracy: 6,
     valid: true,
-    batteryLevel: 42,
-    satellites: 6,
+    attributes: { batteryLevel: 42, sat: 6 },
   },
 }
 

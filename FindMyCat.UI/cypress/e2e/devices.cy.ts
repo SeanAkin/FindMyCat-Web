@@ -25,12 +25,11 @@ const device = {
     latitude: 51.5074,
     longitude: -0.1278,
     altitude: 10,
-    speedKnots: 1.2,
+    speed: 1.2,
     course: 90,
     accuracy: 5,
     valid: true,
-    batteryLevel: 80,
-    satellites: 8,
+    attributes: { batteryLevel: 80, sat: 8 },
   },
 }
 

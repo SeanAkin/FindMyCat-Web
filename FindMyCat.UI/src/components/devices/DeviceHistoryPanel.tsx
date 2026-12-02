@@ -128,7 +128,10 @@ export function DeviceHistoryPanel({ deviceId }: DeviceHistoryPanelProps) {
                   {position.longitude.toFixed(4)}
                 </span>
                 <span className="text-muted-foreground tabular-nums">
-                  {position.speedKnots.toFixed(1)} kn
+                  {Number.isFinite(position.speed)
+                    ? position.speed.toFixed(1)
+                    : '—'}{' '}
+                  kn
                 </span>
               </li>
             ))}
